@@ -1,13 +1,14 @@
 /**
  * @since 1.0.0
  */
-import * as Arb from "@fp-ts/codec/Arbitrary"
+import type * as A from "@fp-ts/codec/Arbitrary"
 import * as DE from "@fp-ts/codec/DecodeError"
-import * as D from "@fp-ts/codec/Decoder"
-import * as G from "@fp-ts/codec/Guard"
-import { ArbitraryId, DecoderId, GuardId, JsonDecoderId } from "@fp-ts/codec/internal/Interpreter"
-import * as provider from "@fp-ts/codec/Provider"
-import * as S from "@fp-ts/codec/Schema"
+import type * as D from "@fp-ts/codec/Decoder"
+import type * as G from "@fp-ts/codec/Guard"
+import * as I from "@fp-ts/codec/internal/common"
+import * as P from "@fp-ts/codec/Provider"
+import type * as S from "@fp-ts/codec/Schema"
+import type * as Sh from "@fp-ts/codec/Show"
 
 /**
  * @since 1.0.0
@@ -17,32 +18,41 @@ export const id = Symbol.for("@fp-ts/codec/data/any")
 /**
  * @since 1.0.0
  */
-export const Provider: provider.Provider = provider.make(id, {
-  [GuardId]: () => Guard,
-  [ArbitraryId]: () => Arbitrary,
-  [DecoderId]: () => Decoder,
-  [JsonDecoderId]: () => Decoder
+export const Provider: P.Provider = P.make(id, {
+  [I.GuardId]: () => Guard,
+  [I.ArbitraryId]: () => Arbitrary,
+  [I.DecoderId]: () => Decoder,
+  [I.JsonDecoderId]: () => Decoder,
+  [I.ShowId]: () => Show
 })
 
 /**
  * @since 1.0.0
  */
-export const Schema: S.Schema<any> = S.declare(id, Provider)
+export const Schema: S.Schema<any> = I.declareSchema(id, Provider)
 
 /**
  * @since 1.0.0
  */
-export const Guard: G.Guard<any> = G.make(Schema, (_u: unknown): _u is any => true)
+export const Guard: G.Guard<any> = I.makeGuard(Schema, (_u): _u is any => true)
 
 /**
  * @since 1.0.0
  */
-export const Decoder: D.Decoder<unknown, any> = D.fromGuard(
+export const Decoder: D.Decoder<unknown, unknown> = I.fromGuard(
   Guard,
-  (u) => DE.notType("any", u)
+  (u) => DE.notType("unknown", u)
 )
 
 /**
  * @since 1.0.0
  */
-export const Arbitrary: Arb.Arbitrary<unknown> = Arb.make(Schema, (fc) => fc.anything())
+export const Arbitrary: A.Arbitrary<unknown> = I.makeArbitrary(Schema, (fc) => fc.anything())
+
+/**
+ * @since 1.0.0
+ */
+export const Show: Sh.Show<unknown> = I.makeShow(
+  Schema,
+  () => "<any>"
+)
