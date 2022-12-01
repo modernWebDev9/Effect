@@ -31,13 +31,7 @@ export const Provider: P.Provider = P.make(id, {
  */
 export const Schema: S.Schema<Json> = I.declareSchema(id, O.none, Provider)
 
-const Guard: G.Guard<Json> = I.makeGuard(
-  Schema,
-  (u): u is Json =>
-    u === null || typeof u === "string" || typeof u === "number" || typeof u === "boolean" ||
-    (Array.isArray(u) && u.every(Guard.is)) ||
-    (typeof u === "object" && u !== null && Object.keys(u).every((key) => Guard.is(u[key])))
-)
+const Guard: G.Guard<Json> = I.makeGuard(Schema, I.isJson)
 
 const Decoder: D.Decoder<unknown, Json> = I.fromGuard(Guard, (u) => DE.notType("Json", u))
 
