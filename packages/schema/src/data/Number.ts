@@ -56,4 +56,7 @@ export const UnknownDecoder = I.makeDecoder<unknown, number>(
  */
 export const JsonEncoder = I.makeEncoder<number, number>(Schema, identity)
 
-const Arbitrary = I.makeArbitrary<number>(Schema, (fc) => fc.float())
+/**
+ * @since 1.0.0
+ */
+export const Arbitrary = I.makeArbitrary<number>(Schema, (fc) => fc.float())
