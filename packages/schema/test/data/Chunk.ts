@@ -1,65 +1,68 @@
-import * as DC from "@fp-ts/data/Chunk"
-import * as C from "@fp-ts/schema/data/Chunk"
-import * as DE from "@fp-ts/schema/DecodeError"
+import * as C from "@fp-ts/data/Chunk"
+import * as Chunk from "@fp-ts/schema/data/Chunk"
 import * as D from "@fp-ts/schema/Decoder"
 import * as G from "@fp-ts/schema/Guard"
-import * as JD from "@fp-ts/schema/JsonDecoder"
+import * as JE from "@fp-ts/schema/JsonEncoder"
+import * as P from "@fp-ts/schema/Pretty"
 import * as S from "@fp-ts/schema/Schema"
 import * as Util from "@fp-ts/schema/test/util"
 import * as UD from "@fp-ts/schema/UnknownDecoder"
 
 describe("Chunk", () => {
   it("id", () => {
-    expect(C.id).exist
+    expect(Chunk.id).exist
   })
 
   it("Provider", () => {
-    expect(C.Provider).exist
+    expect(Chunk.Provider).exist
+  })
+
+  it("property tests", () => {
+    Util.property(Chunk.schema(S.number))
   })
 
   it("guard", () => {
-    const schema = C.schema(S.string)
+    const schema = Chunk.schema(S.string)
     const guard = G.guardFor(schema)
-    expect(guard.is(DC.empty)).toEqual(true)
-    expect(guard.is(DC.unsafeFromArray(["a", "b", "c"]))).toEqual(true)
+    expect(guard.is(C.empty)).toEqual(true)
+    expect(guard.is(C.unsafeFromArray(["a", "b", "c"]))).toEqual(true)
 
-    expect(guard.is(DC.unsafeFromArray(["a", "b", 1]))).toEqual(false)
+    expect(guard.is(C.unsafeFromArray(["a", "b", 1]))).toEqual(false)
   })
 
   it("unknownDecoder", () => {
-    const schema = C.schema(S.number)
+    const schema = Chunk.schema(S.number)
     const decoder = UD.unknownDecoderFor(schema)
-    expect(decoder.decode([])).toEqual(D.success(DC.empty))
+    expect(decoder.decode([])).toEqual(D.success(C.empty))
     expect(decoder.decode([1, 2, 3])).toEqual(
-      D.success(DC.unsafeFromArray([1, 2, 3]))
+      D.success(C.unsafeFromArray([1, 2, 3]))
     )
     // should handle warnings
     Util.expectWarning(
       decoder,
       [1, NaN, 3],
       "/1 did not satisfy not(isNaN)",
-      DC.unsafeFromArray([1, NaN, 3])
+      C.unsafeFromArray([1, NaN, 3])
     )
     Util.expectFailure(decoder, null, "null did not satisfy is(ReadonlyArray<unknown>)")
     Util.expectFailure(decoder, [1, "a"], "/1 \"a\" did not satisfy is(number)")
   })
 
-  it("jsonDecoder", () => {
-    const schema = C.schema(S.number)
-    const decoder = JD.jsonDecoderFor(schema)
-    expect(decoder.decode([])).toEqual(D.success(DC.empty))
-    expect(decoder.decode([1, 2, 3])).toEqual(
-      D.success(DC.unsafeFromArray([1, 2, 3]))
+  it("jsonEncoder", () => {
+    const schema = Chunk.schema(S.number)
+    const encoder = JE.jsonEncoderFor(schema)
+    expect(encoder.encode(C.empty)).toEqual([])
+    expect(encoder.encode(C.unsafeFromArray([1, 2, 3]))).toEqual(
+      [1, 2, 3]
     )
-    // should handle warnings
-    expect(decoder.decode([1, NaN, 3])).toEqual(
-      D.warning(DE.index(1, [DE.nan]), DC.unsafeFromArray([1, NaN, 3]))
-    )
-    Util.expectFailure(decoder, null, "null did not satisfy is(ReadonlyArray<unknown>)")
-    Util.expectFailure(decoder, [1, "a"], "/1 \"a\" did not satisfy is(number)")
   })
 
-  it("property tests", () => {
-    Util.property(C.schema(S.number))
+  it("pretty", () => {
+    const schema = Chunk.schema(S.string)
+    const pretty = P.prettyFor(schema)
+    expect(pretty.pretty(C.empty)).toEqual("chunk.unsafeFromArray([])")
+    expect(pretty.pretty(C.unsafeFromArray(["a", "b"]))).toEqual(
+      "chunk.unsafeFromArray([\"a\",\"b\"])"
+    )
   })
 })
