@@ -56,7 +56,7 @@ describe("Chunk", () => {
     )
   })
 
-  it("pretty", () => {
+  it("Pretty", () => {
     const schema = Chunk.schema(S.string)
     const pretty = P.prettyFor(schema)
     expect(pretty.pretty(C.empty)).toEqual("Chunk()")

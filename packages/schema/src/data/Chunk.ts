@@ -32,14 +32,14 @@ const decoder = <A>(
 ): Decoder<unknown, Chunk<A>> =>
   I.makeDecoder(
     schema(item),
-    (u) => pipe(D.decoderFor(I.array(item)).decode(u), T.map(C.unsafeFromArray))
+    (u) => pipe(D.decoderFor(I.array(item)).decode(u), T.map(C.fromIterable))
   )
 
 const encoder = <A>(item: Encoder<unknown, A>): Encoder<unknown, Chunk<A>> =>
   I.makeEncoder(schema(item), (chunk) => C.toReadonlyArray(chunk).map(item.encode))
 
 const arbitrary = <A>(item: A.Arbitrary<A>): A.Arbitrary<Chunk<A>> =>
-  A.make(schema(item), (fc) => fc.array(item.arbitrary(fc)).map(C.unsafeFromArray))
+  A.make(schema(item), (fc) => fc.array(item.arbitrary(fc)).map(C.fromIterable))
 
 const pretty = <A>(item: P.Pretty<A>): P.Pretty<Chunk<A>> =>
   P.make(
