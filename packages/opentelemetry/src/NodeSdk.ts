@@ -1,36 +1,53 @@
 /**
  * @since 1.0.0
  */
-import type { NodeSDKConfiguration } from "@opentelemetry/sdk-node"
-import { NodeSDK } from "@opentelemetry/sdk-node"
+import type { TracerProvider } from "@opentelemetry/api"
+import type { MetricReader } from "@opentelemetry/sdk-metrics"
+import type { SpanProcessor, TracerConfig } from "@opentelemetry/sdk-trace-base"
+import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node"
 import * as Effect from "effect/Effect"
 import type { LazyArg } from "effect/Function"
 import * as Layer from "effect/Layer"
 import * as Metrics from "./Metrics"
 import { Resource } from "./Resource"
+import * as Tracer from "./Tracer"
 
 /**
  * @since 1.0.0
  * @category model
  */
-export type Configuration = Partial<Omit<NodeSDKConfiguration, "resource" | "serviceName">>
+export interface Configuration {
+  readonly spanProcessor?: SpanProcessor
+  readonly tracerConfig?: Omit<TracerConfig, "resource">
+  readonly metricReader?: MetricReader
+}
 
 /**
  * @since 1.0.0
- * @category constructor
+ * @category layers
  */
-export const config: (config: Configuration) => Configuration = (config: Configuration) => config
-
-const make = (config: Configuration) =>
-  Effect.flatMap(Resource, (resource) =>
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        const sdk = new NodeSDK({ ...config, metricReader: undefined, resource })
-        sdk.start()
-        return sdk
-      }),
-      (sdk) => Effect.promise(() => sdk.shutdown())
-    ))
+export const layerTracerProvider = (
+  processor: SpanProcessor,
+  config?: Omit<TracerConfig, "resource">
+): Layer.Layer<Resource, never, TracerProvider> =>
+  Layer.scoped(
+    Tracer.TracerProvider,
+    Effect.flatMap(
+      Resource,
+      (resource) =>
+        Effect.acquireRelease(
+          Effect.sync(() => {
+            const provider = new NodeTracerProvider({
+              ...(config ?? {}),
+              resource
+            })
+            provider.addSpanProcessor(processor)
+            return provider
+          }),
+          (provider) => Effect.promise(() => provider.shutdown())
+        )
+    )
+  )
 
 /**
  * @since 1.0.0
@@ -42,12 +59,18 @@ export const layer = (
   Layer.unwrapEffect(
     Effect.sync(() => {
       const config = evaluate()
-      const Tracing = Layer.scopedDiscard(make(config))
-      return config.metricReader ?
-        Layer.merge(
-          Tracing,
-          Metrics.layer(() => config.metricReader!)
-        ) :
-        Tracing
+      const TracerLive = config.spanProcessor ?
+        Layer.unwrapScoped(
+          Effect.addFinalizer(() => Effect.promise(() => config.spanProcessor!.shutdown())).pipe(
+            Effect.as(Tracer.layer.pipe(
+              Layer.use(layerTracerProvider(config.spanProcessor, config.tracerConfig))
+            ))
+          )
+        )
+        : Layer.effectDiscard(Effect.unit)
+      const MetricsLive = config.metricReader
+        ? Metrics.layer(() => config.metricReader!)
+        : Layer.effectDiscard(Effect.unit)
+      return Layer.merge(TracerLive, MetricsLive)
     })
   )
