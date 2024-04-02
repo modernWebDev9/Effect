@@ -44,59 +44,15 @@ export const make = <R extends Router.Router<any, any>>(
  * @category constructors
  * @since 1.0.0
  */
-export const makeEffect = <R extends Router.Router<any, any>>(
-  client: Client.Client.Default
-): RequestResolver.RequestResolver<
-  Rpc.Request<Router.Router.Request<R>>,
-  Serializable.SerializableWithResult.Context<Router.Router.Request<R>>
-> =>
-  Resolver.makeEffect((requests) =>
-    client(ClientRequest.post("", {
-      body: Body.unsafeJson(requests)
-    })).pipe(
-      Effect.flatMap((_) => _.json),
-      Effect.scoped
-    )
-  )<R>()
-
-/**
- * @category constructors
- * @since 1.0.0
- */
 export const makeClient = <R extends Router.Router<any, any>>(
   baseUrl: string
-): Serializable.SerializableWithResult.Context<Router.Router.Request<R>> extends never ?
-  "HttpResolver.makeClient: request context is not `never`"
-  : Resolver.Client<
+): Serializable.SerializableWithResult.Context<Router.Router.Request<R>> extends never ? Resolver.Client<
     RequestResolver.RequestResolver<
       Rpc.Request<Router.Router.Request<R>>
     >
-  > =>
+  > :
+  "HttpResolver.makeClient: request context is not `never`" =>
   Resolver.toClient(make<R>(
-    Client.fetchOk().pipe(
-      Client.mapRequest(ClientRequest.prependUrl(baseUrl)),
-      Client.retry(
-        Schedule.exponential(50).pipe(
-          Schedule.intersect(Schedule.recurs(5))
-        )
-      )
-    )
-  ) as any) as any
-
-/**
- * @category constructors
- * @since 1.0.0
- */
-export const makeClientEffect = <R extends Router.Router<any, any>>(
-  baseUrl: string
-): Serializable.SerializableWithResult.Context<Router.Router.Request<R>> extends never ?
-  "HttpResolver.makeClientEffect: request context is not `never`"
-  : Resolver.Client<
-    RequestResolver.RequestResolver<
-      Rpc.Request<Router.Router.Request<R>>
-    >
-  > =>
-  Resolver.toClient(makeEffect<R>(
     Client.fetchOk().pipe(
       Client.mapRequest(ClientRequest.prependUrl(baseUrl)),
       Client.retry(
