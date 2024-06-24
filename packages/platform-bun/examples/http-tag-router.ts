@@ -20,10 +20,7 @@ const AllRoutes = Layer.mergeAll(GetUsers, CreateUser)
 
 const ServerLive = BunHttpServer.layer({ port: 3000 })
 
-const HttpLive = Layer.unwrapEffect(Effect.gen(function*() {
-  return HttpServer.serve(yield* UserRouter.router, HttpMiddleware.logger)
-})).pipe(
-  Layer.provide(UserRouter.Live),
+const HttpLive = UserRouter.unwrap(HttpServer.serve(HttpMiddleware.logger)).pipe(
   Layer.provide(AllRoutes),
   Layer.provide(ServerLive)
 )
