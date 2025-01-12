@@ -2,11 +2,11 @@
 "@effect/platform": patch
 ---
 
-Ensure the encoding kind of success responses is respected in the OpenAPI spec for GET requests.
+Ensure the encoding kind of success responses is respected in the OpenAPI spec.
 
 Before
 
-When generating an OpenAPI spec for a GET request with a success schema of type `HttpApiSchema.Text()``, the response content type was incorrectly set to "application/json" instead of "text/plain".
+When generating an OpenAPI spec for a request with a success schema of type `HttpApiSchema.Text()``, the response content type was incorrectly set to "application/json" instead of "text/plain".
 
 ```ts
 import {
