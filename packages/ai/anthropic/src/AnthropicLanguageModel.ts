@@ -145,13 +145,13 @@ export const make = Effect.fnUntraced(function*(options: {
       let tool_choice: typeof Generated.ToolChoice.Encoded | undefined = undefined
       if (useStructured) {
         tool_choice = { type: "tool", name: tools[0].name }
-      } else if (Predicate.isNotUndefined(tool_choice) && tools.length > 0) {
+      } else if (tools.length > 0) {
         if (toolChoice === "required") {
           tool_choice = { type: "any" }
-        } else if (typeof toolChoice === "string") {
-          tool_choice = { type: toolChoice }
-        } else {
+        } else if (typeof toolChoice === "object") {
           tool_choice = { type: "tool", name: toolChoice.tool }
+        } else {
+          tool_choice = { type: toolChoice }
         }
       }
       const messages = yield* makeMessages(method, prompt)
@@ -281,14 +281,7 @@ const groupMessages = (prompt: AiInput.AiInput): Array<MessageGroup> => {
         current.messages.push(message)
         break
       }
-      case "ToolMessage": {
-        if (current?.type !== "user") {
-          current = { type: "user", messages: [] }
-          messages.push(current)
-        }
-        current.messages.push(message)
-        break
-      }
+      case "ToolMessage":
       case "UserMessage": {
         if (current?.type !== "user") {
           current = { type: "user", messages: [] }
